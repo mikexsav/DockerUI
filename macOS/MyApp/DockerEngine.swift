@@ -83,12 +83,12 @@ struct DockerEngine {
         if let port { arguments.append(port) }
         let data = try await command(arguments, timeout: 660).output()
         let id = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !id.isEmpty else { throw CoreError("Docker не вернул идентификатор контейнера.") }
+        guard !id.isEmpty else { throw CoreError(L("Docker не вернул идентификатор контейнера.")) }
         return id
     }
 
     private func command(_ arguments: [String], timeout: Int = 60) throws -> CoreCommand {
-        guard let executable else { throw CoreError("В приложении отсутствует исполняемый файл DockerUICore.") }
+        guard let executable else { throw CoreError(L("В приложении отсутствует исполняемый файл DockerUICore.")) }
         return CoreCommand(executable: executable, arguments: arguments, timeout: timeout)
     }
 }
@@ -148,7 +148,7 @@ private nonisolated struct CoreCommand: Sendable {
         do {
             return try JSONDecoder().decode(type, from: data)
         } catch {
-            throw CoreError("Не удалось прочитать ответ DockerUICore.")
+            throw CoreError(L("Не удалось прочитать ответ DockerUICore."))
         }
     }
 
@@ -176,6 +176,9 @@ private nonisolated struct CoreCommand: Sendable {
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = output
         process.standardError = errors
+        var environment = ProcessInfo.processInfo.environment
+        environment["DOCKERUI_LANGUAGE"] = Bundle.main.preferredLocalizations.first ?? "en"
+        process.environment = environment
         try process.run()
         defer {
             if process.isRunning {
@@ -193,10 +196,10 @@ private nonisolated struct CoreCommand: Sendable {
         let deadline = ContinuousClock.now + .seconds(timeout)
         while process.isRunning || pipes.contains(where: { $0.fd >= 0 }) {
             if cancelled.withLock({ $0 }) { throw CancellationError() }
-            guard ContinuousClock.now < deadline else { throw CoreError("Превышено время ожидания DockerUICore.") }
+            guard ContinuousClock.now < deadline else { throw CoreError(L("Превышено время ожидания DockerUICore.")) }
             if poll(&pipes, 2, 100) < 0 {
                 if errno == EINTR { continue }
-                throw CoreError("Ошибка связи с DockerUICore.")
+                throw CoreError(L("Ошибка связи с DockerUICore."))
             }
             for index in pipes.indices where pipes[index].revents != 0 {
                 let count = read(pipes[index].fd, &block, block.count)
@@ -204,10 +207,10 @@ private nonisolated struct CoreCommand: Sendable {
                     pipes[index].fd = -1
                 } else if count < 0 {
                     if errno == EINTR { continue }
-                    throw CoreError("Не удалось получить данные DockerUICore.")
+                    throw CoreError(L("Не удалось получить данные DockerUICore."))
                 } else {
                     guard bytes[index].count + count <= 16 * 1_024 * 1_024 else {
-                        throw CoreError("Ответ DockerUICore превышает 16 МБ.")
+                        throw CoreError(L("Ответ DockerUICore превышает 16 МБ."))
                     }
                     bytes[index].append(contentsOf: block.prefix(count))
                 }
@@ -216,7 +219,7 @@ private nonisolated struct CoreCommand: Sendable {
         guard process.terminationStatus == 0 else {
             let message = String(decoding: bytes[1].suffix(2048), as: UTF8.self)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            throw CoreError(message.isEmpty ? "DockerUICore завершился с кодом \(process.terminationStatus)." : message)
+            throw CoreError(message.isEmpty ? L("DockerUICore завершился с кодом %@.", String(describing: process.terminationStatus)) : message)
         }
         return bytes[0]
     }

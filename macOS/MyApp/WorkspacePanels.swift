@@ -14,23 +14,23 @@ struct Inspector: View {
                             .font(.headline)
                             .lineLimit(1)
                             .help(container.name)
-                        StatusLabel(title: container.state.isFailure ? "Завершился · \(container.state.title)" : container.state.title,
+                        StatusLabel(title: container.state.isFailure ? L("Завершился · %@", String(describing: container.state.title)) : container.state.title,
                                     tone: container.state.tone)
                     }
                     Divider()
-                    InspectorProperty("Образ", container.image, mono: true)
+                    InspectorProperty(L("Образ"), container.image, mono: true)
                     if let project = container.project {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Проект").font(.caption).foregroundStyle(.secondary)
+                            Text(L("Проект")).font(.caption).foregroundStyle(.secondary)
                             Button(project, systemImage: "folder", action: editFiles)
                                 .font(.callout).buttonStyle(.link)
-                                .help("Открыть файлы проекта")
+                                .help(L("Открыть файлы проекта"))
                         }
                     }
-                    InspectorProperty("Последний запуск", container.lastStart)
-                    InspectorProperty("Политика перезапуска", container.policy)
+                    InspectorProperty(L("Последний запуск"), container.lastStart)
+                    InspectorProperty(L("Политика перезапуска"), container.policy)
                     if container.ports != "—" {
-                        InspectorProperty("Порты", container.ports, mono: true)
+                        InspectorProperty(L("Порты"), container.ports, mono: true)
                     }
                 }
                 .textSelection(.enabled)
@@ -38,11 +38,11 @@ struct Inspector: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contextMenu {
                     let primary: ContainerAction = container.state.isActive ? .stop : .start
-                    Button(primary.rawValue, systemImage: primary.symbol) { action(primary) }
-                    Button("Перезапустить", systemImage: "arrow.clockwise") { action(.restart) }
+                    Button(L(primary.rawValue), systemImage: primary.symbol) { action(primary) }
+                    Button(L("Перезапустить"), systemImage: "arrow.clockwise") { action(.restart) }
                 }
             } else {
-                Text("Выберите контейнер")
+                Text(L("Выберите контейнер"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
@@ -50,7 +50,7 @@ struct Inspector: View {
             }
         }
         .background(Color(nsColor: .controlBackgroundColor))
-        .accessibilityLabel("Инспектор контейнера")
+        .accessibilityLabel(L("Инспектор контейнера"))
     }
 }
 
@@ -69,16 +69,16 @@ struct ResourceInspector: View {
                         .lineLimit(1)
                         .help(resource.name)
                     Divider()
-                    InspectorProperty(section == .images ? "Тег" : "Драйвер", resource.tag, mono: true)
-                    InspectorProperty(section == .networks ? (demo ? "Подсеть" : "ID") : "Размер", resource.size)
-                    InspectorProperty(section == .images ? "Использование" : (demo ? "Назначение" : "Область"),
+                    InspectorProperty(section == .images ? L("Тег") : L("Драйвер"), resource.tag, mono: true)
+                    InspectorProperty(section == .networks ? (demo ? L("Подсеть") : "ID") : L("Размер"), resource.size)
+                    InspectorProperty(section == .images ? L("Использование") : (demo ? L("Назначение") : L("Область")),
                                       section == .images ? usage(resource) : resource.detail)
                 }
                 .textSelection(.enabled)
                 .padding(15)
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                Text("Выберите объект")
+                Text(L("Выберите объект"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
@@ -121,25 +121,25 @@ struct OutputPane: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Picker("Нижняя панель", selection: $tab) {
-                    ForEach(OutputTab.allCases.filter { demo || $0 != .terminal }) { tab in Text(tab.rawValue).tag(tab) }
+                Picker(L("Нижняя панель"), selection: $tab) {
+                    ForEach(OutputTab.allCases.filter { demo || $0 != .terminal }) { tab in Text(L(tab.rawValue)).tag(tab) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .frame(width: 223)
                 Spacer()
                 if tab == .journal, let container, !container.logs.isEmpty {
-                    Button("Скопировать журнал", systemImage: "document.on.document") {
+                    Button(L("Скопировать журнал"), systemImage: "document.on.document") {
                         copyText(container.logs.map { "\($0.time) \($0.level.rawValue) \($0.message)" }.joined(separator: "\n"))
                     }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
-                    .help("Скопировать журнал")
+                    .help(L("Скопировать журнал"))
                 }
-                Button("Закрыть панель", systemImage: "xmark", action: close)
+                Button(L("Закрыть панель"), systemImage: "xmark", action: close)
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
-                    .help("Закрыть панель")
+                    .help(L("Закрыть панель"))
             }
             .padding(.horizontal, 12)
             .frame(height: 37)
@@ -180,7 +180,7 @@ struct OutputPane: View {
                 .textSelection(.enabled)
             }
         } else {
-            outputHint(container == nil ? "Выберите контейнер, чтобы посмотреть журнал." : "В журнале пока нет записей.")
+            outputHint(container == nil ? L("Выберите контейнер, чтобы посмотреть журнал.") : L("В журнале пока нет записей."))
         }
     }
 
@@ -189,12 +189,12 @@ struct OutputPane: View {
             VStack(alignment: .leading, spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("Демо-терминал · \(container.name)").foregroundStyle(.secondary)
+                        Text(L("Демо-терминал · %@", String(describing: container.name))).foregroundStyle(.secondary)
                         if container.state == .running {
-                            Text("Введите help, чтобы увидеть команды демо-режима.").foregroundStyle(.secondary)
+                            Text(L("Введите help, чтобы увидеть команды демо-режима.")).foregroundStyle(.secondary)
                             ForEach(transcript.indices, id: \.self) { i in Text(transcript[i]) }
                         } else {
-                            Text("Контейнер остановлен. Запустите его через контекстное меню.")
+                            Text(L("Контейнер остановлен. Запустите его через контекстное меню."))
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -206,7 +206,7 @@ struct OutputPane: View {
                     Divider()
                     HStack {
                         Text("$").foregroundStyle(.secondary)
-                        TextField("Демо-команда", text: $terminalInput)
+                        TextField(L("Демо-команда"), text: $terminalInput)
                             .textFieldStyle(.plain)
                             .onSubmit(runDemoCommand)
                     }
@@ -216,17 +216,17 @@ struct OutputPane: View {
             }
             .font(.system(.caption, design: .monospaced))
         } else {
-            outputHint("Выберите контейнер, чтобы открыть демо-терминал.")
+            outputHint(L("Выберите контейнер, чтобы открыть демо-терминал."))
         }
     }
 
     private var history: some View {
         VStack(spacing: 0) {
             Table(operations, selection: $selectedOperation) {
-                TableColumn("Время", value: \.time).width(min: 68, ideal: 90, max: 115)
-                TableColumn("Операция", value: \.title).width(min: 230, ideal: 560)
-                TableColumn("Результат") { item in
-                    StatusLabel(title: item.failure == nil ? "Готово" : "Ошибка",
+                TableColumn(L("Время"), value: \.time).width(min: 68, ideal: 90, max: 115)
+                TableColumn(L("Операция"), value: \.title).width(min: 230, ideal: 560)
+                TableColumn(L("Результат")) { item in
+                    StatusLabel(title: item.failure == nil ? L("Готово") : L("Ошибка"),
                                 tone: item.failure == nil ? .green : .red)
                 }
                 .width(min: 78, ideal: 96, max: 130)
@@ -263,10 +263,10 @@ struct OutputPane: View {
         }
         transcript.append("$ \(input)")
         switch input {
-        case "help": transcript.append("Команды демо-режима: help, pwd, ls, clear")
+        case "help": transcript.append(L("Команды демо-режима: help, pwd, ls, clear"))
         case "pwd": transcript.append("/app")
         case "ls": transcript.append("config   logs")
-        default: transcript.append("Эта команда недоступна в демо-режиме.")
+        default: transcript.append(L("Эта команда недоступна в демо-режиме."))
         }
     }
 
@@ -320,7 +320,7 @@ struct ComposeView: View {
             }
             .zIndex(1)
             .accessibilityElement()
-            .accessibilityLabel("Ширина списка служб")
+            .accessibilityLabel(L("Ширина списка служб"))
             .accessibilityValue("\(Int(servicesWidth))")
             .accessibilityAdjustableAction { direction in
                 servicesWidth = clampedWidth(servicesWidth + (direction == .increment ? 10 : -10))
@@ -329,7 +329,7 @@ struct ComposeView: View {
 
     private var services: some View {
         VStack(spacing: 0) {
-            Text(hasLocalEdits ? "Исходные службы" : "Службы")
+            Text(hasLocalEdits ? L("Исходные службы") : L("Службы"))
                 .font(.headline)
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -344,7 +344,7 @@ struct ComposeView: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(item.name).fontWeight(.medium)
                                 if !hasLocalEdits {
-                                    Text(applied ? "Применено в демо" : item.change)
+                                    Text(applied ? L("Применено в демо") : item.change)
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
@@ -372,16 +372,16 @@ struct ComposeView: View {
                 Button("compose.yaml", systemImage: "square.and.pencil", action: editFiles)
                     .buttonStyle(.link)
                     .fixedSize()
-                    .help(hasLocalEdits ? "Открыть локальный пример" : "Открыть в редакторе — /srv/\(project.rawValue)/compose.yaml")
+                    .help(hasLocalEdits ? L("Открыть локальный пример") : L("Открыть в редакторе — /srv/%@/compose.yaml", String(describing: project.rawValue)))
                 ViewThatFits(in: .horizontal) {
-                    Text(hasLocalEdits ? "Локально" : "/srv/\(project.rawValue)").font(.system(.caption, design: .monospaced))
+                    Text(hasLocalEdits ? L("Локально") : "/srv/\(project.rawValue)").font(.system(.caption, design: .monospaced))
                         .foregroundStyle(.secondary)
                     Color.clear.frame(width: 0, height: 0)
                 }
                 Spacer(minLength: 8)
-                Picker("Представление файла", selection: $showsChanges) {
-                    Text("Файл").tag(false)
-                    Text("Изменения").tag(true)
+                Picker(L("Представление файла"), selection: $showsChanges) {
+                    Text(L("Файл")).tag(false)
+                    Text(L("Изменения")).tag(true)
                 }
                 .pickerStyle(.segmented).labelsHidden().frame(width: 145)
             }
@@ -440,26 +440,26 @@ struct ComposeView: View {
     }
 
     private var actions: some View {
-        let changedCount = project.services.filter { $0.change != "Без изменений" }.count
+        let changedCount = project.services.filter { $0.change != L("Без изменений") }.count
         return HStack {
             if hasLocalEdits {
-                Text(document?.isDirty == true ? "Есть несохранённые правки" : "Локальная версия")
+                Text(document?.isDirty == true ? L("Есть несохранённые правки") : L("Локальная версия"))
                     .font(.callout).foregroundStyle(.secondary)
             } else {
                 ViewThatFits(in: .horizontal) {
-                    Text(applied ? "Демо-операция завершена · результат в журнале операций" :
-                         "Будут пересозданы контейнеры: \(changedCount)")
-                    Text(applied ? "Применено в демо" : "К пересозданию: \(changedCount)")
+                    Text(applied ? L("Демо-операция завершена · результат в журнале операций") :
+                         L("Будут пересозданы контейнеры: %@", String(describing: changedCount)))
+                    Text(applied ? L("Применено в демо") : L("К пересозданию: %@", String(describing: changedCount)))
                 }
                 .font(.callout)
                 .foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Открыть в редакторе", action: editFiles)
-            Button("Применить…", action: apply)
+            Button(L("Открыть в редакторе"), action: editFiles)
+            Button(L("Применить…"), action: apply)
                 .buttonStyle(.borderedProminent)
                 .disabled(applied || hasLocalEdits)
-                .help(hasLocalEdits ? "В демо можно применить только исходный план" : "Применить план в демо")
+                .help(hasLocalEdits ? L("В демо можно применить только исходный план") : L("Применить план в демо"))
         }
         .padding(.horizontal, 13)
         .frame(height: 41)

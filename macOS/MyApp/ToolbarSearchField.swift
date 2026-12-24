@@ -12,7 +12,7 @@ struct ToolbarSearchField: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            Button("Поиск", systemImage: "magnifyingglass", action: open)
+            Button(L("Поиск"), systemImage: "magnifyingglass", action: open)
                 .labelStyle(.iconOnly)
                 .buttonStyle(.plain)
                 .font(.system(size: 16, weight: .medium))
@@ -22,7 +22,7 @@ struct ToolbarSearchField: View {
                 .allowsHitTesting(!expanded)
                 .opacity(expanded ? 0 : 1)
                 .accessibilityHidden(expanded)
-                .help("Поиск (⌘F)")
+                .help(L("Поиск (⌘F)"))
             if expanded {
                 SearchEditor(editing: $editing, text: $text, focusRequest: focusRequest, close: close)
                     .padding(.horizontal, 3)
@@ -67,8 +67,8 @@ private struct SearchEditor: NSViewRepresentable {
 
     func makeNSView(context: Context) -> SearchField {
         let field = SearchField()
-        field.placeholderString = "Поиск"
-        field.setAccessibilityLabel("Поиск")
+        field.placeholderString = L("Поиск")
+        field.setAccessibilityLabel(L("Поиск"))
         field.controlSize = .large
         field.focusRingType = .none
         field.sendsSearchStringImmediately = true

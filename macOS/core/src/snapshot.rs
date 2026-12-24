@@ -11,7 +11,14 @@ const INSPECT: &str = r#"{"id":{{json .Id}},"started":{{json .State.StartedAt}},
 fn rows(data: &str) -> Result<Vec<Value>> {
     data.lines()
         .filter(|line| !line.trim().is_empty())
-        .map(|line| serde_json::from_str(line).map_err(|e| format!("Ответ Docker — {e}")))
+        .map(|line| {
+            serde_json::from_str(line).map_err(|e| {
+                format!(
+                    "{} — {e}",
+                    crate::message("Ответ Docker", "Docker response")
+                )
+            })
+        })
         .collect()
 }
 
@@ -55,7 +62,11 @@ fn containers(docker: &Docker) -> Result<Vec<Value>> {
         for row in chunk {
             let id = text(row, "ID");
             if !crate::container_id(id) {
-                return Err("Неверный идентификатор контейнера.".into());
+                return Err(crate::message(
+                    "Неверный идентификатор контейнера.",
+                    "Invalid container ID.",
+                )
+                .into());
             }
             cmd.push(id);
         }
@@ -97,8 +108,13 @@ pub fn read(docker: &Docker) -> Result<Value> {
         let networks = s.spawn(|| resources(docker, "network"));
         let containers = containers(docker)?;
         let finish = |job: thread::ScopedJoinHandle<'_, Result<Vec<Value>>>| {
-            job.join()
-                .map_err(|_| "Ошибка обработки ресурсов Docker".to_owned())?
+            job.join().map_err(|_| {
+                crate::message(
+                    "Ошибка обработки ресурсов Docker",
+                    "Couldn’t process Docker resources",
+                )
+                .to_owned()
+            })?
         };
         Ok(json!({
             "containers":containers,

@@ -40,11 +40,11 @@ struct ContentView: View {
                 files.openProject(project)
             } else {
                 let panel = NSOpenPanel()
-                panel.prompt = "Открыть"
-                panel.message = "Выберите файл Compose для проекта «\(project)»."
+                panel.prompt = L("Открыть")
+                panel.message = L("Выберите файл Compose для проекта «%@».", String(describing: project))
                 if let path = model.composePath(project) {
                     let url = URL(fileURLWithPath: path)
-                    panel.message = "Проверьте путь из метаданных проекта и выберите файл.\n" + path
+                    panel.message = L("Проверьте путь из метаданных проекта и выберите файл.\n") + path
                     if url.isFileURL && path.hasPrefix(NSHomeDirectory() + "/") {
                         panel.directoryURL = url.deletingLastPathComponent()
                     }
@@ -93,9 +93,9 @@ struct ContentView: View {
     }
 
     private var editorSubtitle: String {
-        guard page == .files else { return model.isDemo ? "Демо · " + model.host.name : model.host.name }
+        guard page == .files else { return model.isDemo ? L("Демо · ") + model.host.name : model.host.name }
         guard let file = files.active else { return "" }
-        return file.project == nil ? file.folder : "\(file.folder) · Демо"
+        return file.project == nil ? file.folder : L("%@ · Демо", String(describing: file.folder))
     }
 
     private var searchingServer: Bool { searchScope == .server && hasQuery }
@@ -224,7 +224,7 @@ struct ContentView: View {
 
     var body: some View {
         liveWorkspace
-        .alert("Ошибка Docker", isPresented: Binding(
+        .alert(L("Ошибка Docker"), isPresented: Binding(
             get: { model.operationError != nil }, set: { if !$0 { model.operationError = nil } }
         )) {
             Button("OK") { model.operationError = nil }
@@ -238,27 +238,27 @@ struct ContentView: View {
         }
         .onChange(of: defaultScope) { if !hasQuery { searchScope = defaultScope } }
         .sheet(item: $sheet, content: sheetContent)
-        .alert("Удалить контейнер?", isPresented: Binding(
+        .alert(L("Удалить контейнер?"), isPresented: Binding(
             get: { confirmRemoval != nil }, set: { if !$0 { confirmRemoval = nil } }
         ), presenting: confirmRemoval) { item in
-            Button("Отмена", role: .cancel) {}
-            Button("Удалить", role: .destructive) {
+            Button(L("Отмена"), role: .cancel) {}
+            Button(L("Удалить"), role: .destructive) {
                 model.perform(.remove, id: item.id)
                 selectFirstContainer()
             }
         } message: { item in
-            Text("Контейнер «\(item.name)» будет удалён из «\(model.host.name)». Данные внутри контейнера будут потеряны.")
+            Text(L("Контейнер «%@» будет удалён из «%@». Данные внутри контейнера будут потеряны.", String(describing: item.name), String(describing: model.host.name)))
         }
-        .alert("Применить изменения Compose?", isPresented: Binding(
+        .alert(L("Применить изменения Compose?"), isPresented: Binding(
             get: { confirmCompose != nil }, set: { if !$0 { confirmCompose = nil } }
         ), presenting: confirmCompose) { project in
-            Button("Отмена", role: .cancel) {}
-            Button("Применить") {
+            Button(L("Отмена"), role: .cancel) {}
+            Button(L("Применить")) {
                 model.apply(project)
                 revealOutput(.operations)
             }
         } message: { project in
-            Text("Будет смоделировано обновление «\(project.rawValue)» по показанному плану. Локальные файлы из редактора не используются.")
+            Text(L("Будет смоделировано обновление «%@» по показанному плану. Локальные файлы из редактора не используются.", String(describing: project.rawValue)))
         }
     }
 
@@ -313,15 +313,15 @@ struct ContentView: View {
                     } else if model.host.connected {
                         Text(summary)
                     } else {
-                        Text(model.refreshing ? "Подключение…" : "Нет подключения")
+                        Text(model.refreshing ? L("Подключение…") : L("Нет подключения"))
                     }
                     Spacer()
                     if page == .containers && layout == .icons && !searchingServer {
                         Slider(value: $iconSize, in: 32...72, step: 4)
                             .controlSize(.small)
                             .frame(width: 108)
-                            .accessibilityLabel("Размер значков")
-                            .help("Размер значков")
+                            .accessibilityLabel(L("Размер значков"))
+                            .help(L("Размер значков"))
                     }
                 }
                 .font(.callout)
@@ -336,14 +336,14 @@ struct ContentView: View {
 
     @ViewBuilder private var connectionStatus: some View {
         if model.issue == nil {
-            ProgressView("Подключение к Docker…").frame(maxWidth: .infinity, maxHeight: .infinity)
+            ProgressView(L("Подключение к Docker…")).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ContentUnavailableView {
-                Label("Docker недоступен", systemImage: "desktopcomputer.trianglebadge.exclamationmark")
+                Label(L("Docker недоступен"), systemImage: "desktopcomputer.trianglebadge.exclamationmark")
             } description: {
-                Text("Запустите Docker Desktop или Colima и выберите локальный контекст в боковом меню.")
+                Text(L("Запустите Docker Desktop или Colima и выберите локальный контекст в боковом меню."))
                 if let issue = model.issue {
-                    DisclosureGroup("Подробности", isExpanded: $showConnectionDetails) {
+                    DisclosureGroup(L("Подробности"), isExpanded: $showConnectionDetails) {
                         ScrollView {
                             Text(issue).font(.system(.caption, design: .monospaced))
                                 .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
@@ -353,12 +353,12 @@ struct ContentView: View {
                     .frame(maxWidth: 420)
                 }
             } actions: {
-                Button(model.refreshing ? "Подключение…" : "Подключиться снова") { Task { await model.discover() } }
+                Button(model.refreshing ? L("Подключение…") : L("Подключиться снова")) { Task { await model.discover() } }
                     .disabled(model.refreshing)
                     .buttonStyle(.borderedProminent)
-                Button("Файлы Docker") { editFiles() }
+                Button(L("Файлы Docker")) { editFiles() }
                 if let demo = model.hosts.first(where: { $0.context == nil }) {
-                    Button("Открыть демо") { navigate(to: .server(demo.id)) }
+                    Button(L("Открыть демо")) { navigate(to: .server(demo.id)) }
                 }
             }
         }
@@ -404,7 +404,7 @@ struct ContentView: View {
                     HStack {
                         Label(name, systemImage: "folder").lineLimit(1)
                         Spacer()
-                        Button("Открыть Compose…", systemImage: "doc.text") { editFiles(name) }
+                        Button(L("Открыть Compose…"), systemImage: "doc.text") { editFiles(name) }
                     }
                     .padding(.horizontal, 12).frame(height: 40)
                     Divider()
@@ -429,7 +429,7 @@ struct ContentView: View {
         }
         .overlay {
             if containers.isEmpty {
-                ContentUnavailableView(hasQuery ? "Контейнеры не найдены" : "Контейнеров пока нет",
+                ContentUnavailableView(hasQuery ? L("Контейнеры не найдены") : L("Контейнеров пока нет"),
                                        systemImage: "shippingbox")
                     .allowsHitTesting(false)
             }
@@ -438,19 +438,19 @@ struct ContentView: View {
 
     private var containersTable: some View {
         Table(of: DockerContainer.self, selection: $selectedContainer, sortOrder: $sortOrder) {
-            TableColumn("Имя", value: \.name) { item in
+            TableColumn(L("Имя"), value: \.name) { item in
                 Label(item.name, systemImage: "shippingbox.fill")
                     .labelStyle(ContainerLabelStyle())
                     .lineLimit(1)
                     .help(item.name)
             }
             .width(min: 141, ideal: 185)
-            TableColumn("Образ", value: \.image) { item in
+            TableColumn(L("Образ"), value: \.image) { item in
                 Text(item.image).foregroundStyle(.secondary).lineLimit(1)
                     .truncationMode(.middle).help(item.image)
             }
             .width(min: 95, ideal: 186)
-            TableColumn("Статус", value: \.state.title) { item in
+            TableColumn(L("Статус"), value: \.state.title) { item in
                 HStack(spacing: 5) {
                     Circle().fill(item.state.tone).frame(width: 6, height: 6)
                     Text(item.state.title).foregroundStyle(.secondary).lineLimit(1)
@@ -458,14 +458,14 @@ struct ContentView: View {
                 .help(item.state.title)
             }
             .width(min: 76, ideal: 100)
-            TableColumn("Порты", value: \.ports) { item in
+            TableColumn(L("Порты"), value: \.ports) { item in
                 Text(item.ports).foregroundStyle(.secondary).lineLimit(1).help(item.ports)
             }
             .width(min: 70, ideal: 102)
         } rows: {
             if grouping {
                 ForEach(groups, id: \.self) { group in
-                    Section(group ?? "Без проекта") {
+                    Section(group ?? L("Без проекта")) {
                         ForEach(containers.filter { $0.project == group }) { TableRow($0) }
                     }
                 }
@@ -487,12 +487,12 @@ struct ContentView: View {
         actionButton(item.state.isActive ? .stop : .start, item: item)
         actionButton(.restart, item: item)
         Divider()
-        Button("Показать журнал", systemImage: "text.alignleft") { show(.journal, on: item) }
-        if model.isDemo { Button("Открыть терминал", systemImage: "terminal") { show(.terminal, on: item) } }
+        Button(L("Показать журнал"), systemImage: "text.alignleft") { show(.journal, on: item) }
+        if model.isDemo { Button(L("Открыть терминал"), systemImage: "terminal") { show(.terminal, on: item) } }
         if let project = item.project {
-            Button("Открыть файлы проекта", systemImage: "doc.text") { editFiles(project) }
+            Button(L("Открыть файлы проекта"), systemImage: "doc.text") { editFiles(project) }
         }
-        Button("Скопировать идентификатор", systemImage: "document.on.document") {
+        Button(L("Скопировать идентификатор"), systemImage: "document.on.document") {
             copyText(item.engineID ?? item.id.uuidString.lowercased())
         }
         Divider()
@@ -501,17 +501,17 @@ struct ContentView: View {
 
     private var resourceTable: some View {
         Table(filteredResources, selection: $selectedResource) {
-            TableColumn(page == .images ? "Репозиторий" : "Имя") { item in
+            TableColumn(page == .images ? L("Репозиторий") : L("Имя")) { item in
                 Label(item.name, systemImage: page.icon)
                     .lineLimit(1)
                     .help(item.name)
             }
             .width(min: 140, ideal: 224)
-            TableColumn(page == .images ? "Тег" : "Драйвер", value: \.tag)
+            TableColumn(page == .images ? L("Тег") : L("Драйвер"), value: \.tag)
                 .width(min: 70, ideal: 100)
-            TableColumn(page == .networks ? (model.isDemo ? "Подсеть" : "ID") : "Размер", value: \.size)
+            TableColumn(page == .networks ? (model.isDemo ? L("Подсеть") : "ID") : L("Размер"), value: \.size)
                 .width(min: 67, ideal: 105)
-            TableColumn(page == .images ? "Использование" : (model.isDemo ? "Назначение" : "Область")) { item in
+            TableColumn(page == .images ? L("Использование") : (model.isDemo ? L("Назначение") : L("Область"))) { item in
                 Text(page == .images ? model.imageUsage(item) : item.detail)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -522,7 +522,7 @@ struct ContentView: View {
         .alternatingRowBackgrounds()
         .overlay {
             if filteredResources.isEmpty {
-                ContentUnavailableView(search.isEmpty ? "Здесь пока пусто" : "Ничего не найдено", systemImage: page.icon)
+                ContentUnavailableView(search.isEmpty ? L("Здесь пока пусто") : L("Ничего не найдено"), systemImage: page.icon)
                     .allowsHitTesting(false)
             }
         }
@@ -530,14 +530,14 @@ struct ContentView: View {
 
     @ToolbarContentBuilder private var controls: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
-            Button("Назад", systemImage: "chevron.left") { goBack() }
+            Button(L("Назад"), systemImage: "chevron.left") { goBack() }
                 .keyboardShortcut("[", modifiers: .command)
                 .disabled(backHistory.isEmpty)
-                .help("Назад")
-            Button("Вперёд", systemImage: "chevron.right") { goForward() }
+                .help(L("Назад"))
+            Button(L("Вперёд"), systemImage: "chevron.right") { goForward() }
                 .keyboardShortcut("]", modifiers: .command)
                 .disabled(forwardHistory.isEmpty)
-                .help("Вперёд")
+                .help(L("Вперёд"))
         }
         if page == .files {
             DockerTools(files: files, resetting: $resettingExample)
@@ -550,7 +550,7 @@ struct ContentView: View {
         ToolbarItemGroup(placement: .primaryAction) {
             if page == .containers && !searchingServer {
                 Menu {
-                    Picker("Вид", selection: $layout) {
+                    Picker(L("Вид"), selection: $layout) {
                         ForEach(ContainerLayout.allCases) { mode in
                             Label(mode.title, systemImage: mode.icon)
                                 .tag(mode)
@@ -558,42 +558,42 @@ struct ContentView: View {
                     }
                     .pickerStyle(.inline)
                     Divider()
-                    Toggle("Группировать по проектам", isOn: $grouping)
+                    Toggle(L("Группировать по проектам"), isOn: $grouping)
                         .disabled(layout != .list)
                 } label: {
                     Label(layout.title, systemImage: layout.icon)
                 }
-                .help("Вид контейнеров")
+                .help(L("Вид контейнеров"))
             }
             if !model.isDemo {
-                Button("Обновить", systemImage: "arrow.clockwise") { Task { await model.discover() } }
+                Button(L("Обновить"), systemImage: "arrow.clockwise") { Task { await model.discover() } }
                     .keyboardShortcut("r")
-                    .help("Обновить контексты и ресурсы (⌘R)")
+                    .help(L("Обновить контексты и ресурсы (⌘R)"))
                     .disabled(model.refreshing || model.working != nil)
             }
-            Menu("Добавить", systemImage: "plus") {
-                Button("Создать контейнер…", systemImage: "shippingbox") { sheet = .container }
+            Menu(L("Добавить"), systemImage: "plus") {
+                Button(L("Создать контейнер…"), systemImage: "shippingbox") { sheet = .container }
                     .keyboardShortcut("n", modifiers: [.command, .shift])
                     .disabled(!model.host.connected || model.working != nil)
-                Button("Загрузить образ…", systemImage: "arrow.down.to.line") { sheet = .image }
+                Button(L("Загрузить образ…"), systemImage: "arrow.down.to.line") { sheet = .image }
                     .disabled(!model.host.connected || model.working != nil)
                 Divider()
-                Button("Добавить демо-сервер…", systemImage: "server.rack") { sheet = .server }
+                Button(L("Добавить демо-сервер…"), systemImage: "server.rack") { sheet = .server }
             }
-            .help("Добавить")
-            Menu("Действия", systemImage: "ellipsis.circle") {
-                Button(outputIsVisible && !hasQuery ? "Скрыть нижнюю панель" : "Показать нижнюю панель",
+            .help(L("Добавить"))
+            Menu(L("Действия"), systemImage: "ellipsis.circle") {
+                Button(outputIsVisible && !hasQuery ? L("Скрыть нижнюю панель") : L("Показать нижнюю панель"),
                        systemImage: "rectangle.bottomthird.inset.filled", action: toggleOutput)
                 .keyboardShortcut("j", modifiers: .command)
-                Button(showsInspector ? "Скрыть инспектор" : "Показать инспектор", systemImage: "sidebar.right") {
+                Button(showsInspector ? L("Скрыть инспектор") : L("Показать инспектор"), systemImage: "sidebar.right") {
                     animate { showsInspector.toggle() }
                 }
                 .disabled(ifCompose || searchingServer)
                 .keyboardShortcut("i", modifiers: [.command, .option])
                 Divider()
-                SettingsLink { Label("Настройки…", systemImage: "gearshape") }
+                SettingsLink { Label(L("Настройки…"), systemImage: "gearshape") }
             }
-            .help("Действия")
+            .help(L("Действия"))
         }
         ToolbarItem(placement: .primaryAction) {
             ToolbarSearchField(text: $search, expanded: $showsSearch,
@@ -604,9 +604,9 @@ struct ContentView: View {
 
     private var searchScopes: some View {
         HStack(spacing: 10) {
-            Text("Поиск:").fontWeight(.medium).foregroundStyle(.secondary)
+            Text(L("Поиск:")).fontWeight(.medium).foregroundStyle(.secondary)
             scopeButton("«\(page.title)»", scope: .section)
-            scopeButton("Весь сервер", scope: .server)
+            scopeButton(L("Весь сервер"), scope: .server)
             Spacer()
         }
         .font(.callout)
@@ -635,13 +635,13 @@ struct ContentView: View {
 
     private var serverSearchResults: some View {
         Table(serverResults, selection: $chosenHit) {
-            TableColumn("Имя") { item in
+            TableColumn(L("Имя")) { item in
                 Label(item.title, systemImage: item.section.icon)
             }
             .width(min: 140, ideal: 320)
-            TableColumn("Раздел") { item in
+            TableColumn(L("Раздел")) { item in
                 if case .project = item.target {
-                    Text("Проекты Compose")
+                    Text(L("Проекты Compose"))
                 } else {
                     Text(item.section.title)
                 }
@@ -652,14 +652,14 @@ struct ContentView: View {
         .alternatingRowBackgrounds()
         .contextMenu(forSelectionType: WorkspaceSearchHit.ID.self) { hits in
             if let hit = serverResults.first(where: { hits.contains($0.id) }) {
-                Button("Открыть", systemImage: "arrow.right") { openHit(hit) }
+                Button(L("Открыть"), systemImage: "arrow.right") { openHit(hit) }
             }
         } primaryAction: { hits in
             if let hit = serverResults.first(where: { hits.contains($0.id) }) { openHit(hit) }
         }
         .overlay {
             if serverResults.isEmpty {
-                ContentUnavailableView("Ничего не найдено", systemImage: "magnifyingglass")
+                ContentUnavailableView(L("Ничего не найдено"), systemImage: "magnifyingglass")
                     .allowsHitTesting(false)
             }
         }
@@ -693,10 +693,10 @@ struct ContentView: View {
     }
 
     private var summary: String {
-        if searchingServer { return "Найдено: \(serverResults.count)" }
+        if searchingServer { return L("Найдено: %@", String(describing: serverResults.count)) }
         let count = page == .containers ? containers.count : filteredResources.count
         let hasSelection = page == .containers ? chosenContainer != nil : filteredResources.contains { $0.id == selectedResource }
-        return hasSelection ? "Выбран 1 из \(count)" : "Объектов: \(count)"
+        return hasSelection ? L("Выбран 1 из %@", String(describing: count)) : L("Объектов: %@", String(describing: count))
     }
 
     private func navigate(to next: SidebarDestination) {
@@ -748,7 +748,7 @@ struct ContentView: View {
     }
 
     private var contextTitle: String {
-        model.isDemo ? "Демо · " + model.host.name : model.host.name
+        model.isDemo ? L("Демо · ") + model.host.name : model.host.name
     }
 
     @ViewBuilder private func sheetContent(_ item: WorkspaceSheet) -> some View {
@@ -781,7 +781,7 @@ struct ContentView: View {
     }
 
     private func actionButton(_ action: ContainerAction, item: DockerContainer) -> some View {
-        Button(action == .remove ? "Удалить…" : action.rawValue, systemImage: action.symbol,
+        Button(action == .remove ? L("Удалить…") : L(action.rawValue), systemImage: action.symbol,
                role: action == .remove ? .destructive : nil) {
             perform(action, on: item)
         }

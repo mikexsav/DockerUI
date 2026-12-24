@@ -36,35 +36,35 @@ struct ContainerSheet: View {
     }
 
     var body: some View {
-        SheetLayout(title: "Создать контейнер", subtitle: "Контекст · \(hostName)") {
+        SheetLayout(title: L("Создать контейнер"), subtitle: L("Контекст · %@", String(describing: hostName))) {
             Form {
-                TextField("Образ", text: $image)
-                TextField("Имя", text: $name)
-                Picker("Сеть", selection: $network) {
+                TextField(L("Образ"), text: $image)
+                TextField(L("Имя"), text: $name)
+                Picker(L("Сеть"), selection: $network) {
                     Text("bridge").tag("bridge")
                     Text("none").tag("none")
                     Text("host").tag("host")
                 }
-                Picker("Перезапуск", selection: $restart) {
-                    Text("Нет").tag("no")
-                    Text("При ошибке").tag("on-failure")
-                    Text("Всегда").tag("always")
-                    Text("Если не остановлен вручную").tag("unless-stopped")
+                Picker(L("Перезапуск"), selection: $restart) {
+                    Text(L("Нет")).tag("no")
+                    Text(L("При ошибке")).tag("on-failure")
+                    Text(L("Всегда")).tag("always")
+                    Text(L("Если не остановлен вручную")).tag("unless-stopped")
                 }
                 if network == "bridge" {
-                    TextField("Порт на сервере", text: $localPort, prompt: Text("Необязательно"))
-                    TextField("Порт контейнера", text: $remotePort, prompt: Text("Необязательно"))
+                    TextField(L("Порт на сервере"), text: $localPort, prompt: Text(L("Необязательно")))
+                    TextField(L("Порт контейнера"), text: $remotePort, prompt: Text(L("Необязательно")))
                 }
             }
             .formStyle(.grouped)
             .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 9) {
-                Text(duplicate ? "Контейнер с таким именем уже существует." :
-                        network == "bridge" ? "Проброс порта привязан к 127.0.0.1 на сервере." :
-                        "Проброс портов доступен для сети bridge.")
+                Text(duplicate ? L("Контейнер с таким именем уже существует.") :
+                        network == "bridge" ? L("Проброс порта привязан к 127.0.0.1 на сервере.") :
+                        L("Проброс портов доступен для сети bridge."))
                     .foregroundStyle(duplicate ? Color.red : Color.secondary)
                     .font(.callout)
-                DisclosureGroup("Показать команду Docker", isExpanded: $showCommand) {
+                DisclosureGroup(L("Показать команду Docker"), isExpanded: $showCommand) {
                     Text(command).font(.system(.caption, design: .monospaced))
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -74,11 +74,11 @@ struct ContainerSheet: View {
             }
             .padding(.horizontal, 19)
         } actions: {
-            Button("Отмена", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-            Button("Запустить") {
+            Button(L("Отмена"), role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+            Button(L("Запустить")) {
                 let ports = mappedPort == nil ? "—" : "\(localPort) → \(remotePort)"
-                let policy = ["no": "Нет", "on-failure": "При ошибке", "always": "Всегда",
-                              "unless-stopped": "Если не остановлен вручную"][restart] ?? restart
+                let policy = ["no": L("Нет"), "on-failure": L("При ошибке"), "always": L("Всегда"),
+                              "unless-stopped": L("Если не остановлен вручную")][restart] ?? restart
                 create(DockerContainer(name: normalizedName, image: normalizedImage, ports: ports,
                                        policy: policy, lastStart: Date.now.formatted(date: .omitted, time: .standard),
                                        logs: [.info("Demo container started")]), mappedPort, network, restart)
@@ -107,26 +107,26 @@ struct ServerSheet: View {
     }
 
     var body: some View {
-        SheetLayout(title: "Добавить сервер", subtitle: "Подключение к Linux по SSH · демо-режим") {
+        SheetLayout(title: L("Добавить сервер"), subtitle: L("Подключение к Linux по SSH · демо-режим")) {
             Form {
-                TextField("Имя в списке", text: $name, prompt: Text("worker-01"))
-                TextField("Хост", text: $address, prompt: Text("worker.example.net"))
-                TextField("Порт", text: $port)
-                TextField("Пользователь", text: $user, prompt: Text("deploy"))
-                LabeledContent("Аутентификация", value: "Ключ SSH")
-                TextField("Закрытый ключ", text: $identity)
+                TextField(L("Имя в списке"), text: $name, prompt: Text("worker-01"))
+                TextField(L("Хост"), text: $address, prompt: Text("worker.example.net"))
+                TextField(L("Порт"), text: $port)
+                TextField(L("Пользователь"), text: $user, prompt: Text("deploy"))
+                LabeledContent(L("Аутентификация"), value: L("Ключ SSH"))
+                TextField(L("Закрытый ключ"), text: $identity)
             }
             .formStyle(.grouped)
             .fixedSize(horizontal: false, vertical: true)
             if checked {
-                StatusLabel(title: "Параметры заполнены · проверка смоделирована", tone: .green)
+                StatusLabel(title: L("Параметры заполнены · проверка смоделирована"), tone: .green)
                     .padding(.horizontal, 19)
             }
         } actions: {
-            Button("Проверить") { checked = true }.disabled(!valid)
+            Button(L("Проверить")) { checked = true }.disabled(!valid)
             Spacer()
-            Button("Отмена", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-            Button("Подключить") {
+            Button(L("Отмена"), role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+            Button(L("Подключить")) {
                 let endpoint = port == "22" ? provided[1] : "\(provided[1]):\(port)"
                 connect(provided[0], endpoint, provided[2])
                 dismiss()
@@ -151,15 +151,15 @@ struct ImageSheet: View {
 
     var body: some View {
         let value = reference.trimmingCharacters(in: .whitespacesAndNewlines)
-        SheetLayout(title: "Загрузить образ", subtitle: "Контекст · \(hostName)") {
+        SheetLayout(title: L("Загрузить образ"), subtitle: L("Контекст · %@", String(describing: hostName))) {
             Form {
-                TextField("Образ", text: $reference, prompt: Text("nginx:latest"))
+                TextField(L("Образ"), text: $reference, prompt: Text("nginx:latest"))
             }
             .formStyle(.grouped)
             .fixedSize(horizontal: false, vertical: true)
         } actions: {
-            Button("Отмена", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-            Button("Загрузить") {
+            Button(L("Отмена"), role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+            Button(L("Загрузить")) {
                 pull(value)
                 dismiss()
             }

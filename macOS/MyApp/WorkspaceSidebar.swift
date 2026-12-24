@@ -34,10 +34,10 @@ struct WorkspaceSidebar: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    SidebarHeader("Контексты", expanded: $serversExpanded)
+                    SidebarHeader(L("Контексты"), expanded: $serversExpanded)
                     if serversExpanded {
                         ForEach(model.hosts) { host in
-                            row(host.context == nil ? "Демо · " + host.name : host.name,
+                            row(host.context == nil ? L("Демо · ") + host.name : host.name,
                                 host.context == nil ? "play.rectangle" : "desktopcomputer", .server(host.id))
                                 .disabled(model.working != nil)
                                 .help(host.address)
@@ -47,11 +47,11 @@ struct WorkspaceSidebar: View {
                     if dockerExpanded {
                         ForEach(sections, id: \.self) { item in
                             row(item.title, item.icon, .section(item))
-                                .help(item == .files ? "Файлы Docker (⇧⌘E)" : item.title)
+                                .help(item == .files ? L("Файлы Docker (⇧⌘E)") : item.title)
                         }
                     }
                     if !model.projects.isEmpty {
-                        SidebarHeader("Проекты Compose", expanded: $composeExpanded).padding(.top, 15)
+                        SidebarHeader(L("Проекты Compose"), expanded: $composeExpanded).padding(.top, 15)
                         if composeExpanded {
                             ForEach(model.projects, id: \.self) { project in
                                 row(project, "folder", .section(.compose(project)))
@@ -94,7 +94,7 @@ struct WorkspaceSidebar: View {
                 Spacer(minLength: 2)
                 if item == .server(model.hostID) {
                     Image(systemName: "checkmark").font(.caption.weight(.medium))
-                        .accessibilityLabel("Текущий сервер")
+                        .accessibilityLabel(L("Текущий сервер"))
                 }
             }
             .font(.system(size: 13, weight: selected ? .medium : .regular))
@@ -107,16 +107,16 @@ struct WorkspaceSidebar: View {
         .id(item)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .contextMenu {
-            Button("Открыть", systemImage: "arrow.right") { navigate(item) }
+            Button(L("Открыть"), systemImage: "arrow.right") { navigate(item) }
             switch item {
             case .server(let id):
                 if let host = model.hosts.first(where: { $0.id == id }) {
-                    Button(host.context == nil ? "Скопировать адрес" : "Скопировать имя контекста",
+                    Button(host.context == nil ? L("Скопировать адрес") : L("Скопировать имя контекста"),
                            systemImage: "document.on.document") { copyText(host.context ?? host.address) }
                 }
             case .section(.compose(let project)):
                 if let path = model.composePath(project) {
-                    Button("Скопировать путь", systemImage: "document.on.document") { copyText(path) }
+                    Button(L("Скопировать путь"), systemImage: "document.on.document") { copyText(path) }
                 }
             case .section: EmptyView()
             }
@@ -126,7 +126,7 @@ struct WorkspaceSidebar: View {
     }
 
     private var addServerButton: some View {
-        Button("Добавить демо-сервер…", systemImage: "plus", action: addServer)
+        Button(L("Добавить демо-сервер…"), systemImage: "plus", action: addServer)
     }
 }
 
@@ -171,6 +171,6 @@ private struct SidebarHeader: View {
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
-        .accessibilityValue(expanded ? "Развёрнуто" : "Свёрнуто")
+        .accessibilityValue(expanded ? L("Развёрнуто") : L("Свёрнуто"))
     }
 }

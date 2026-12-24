@@ -18,7 +18,13 @@ pub fn executable() -> Result<&'static str> {
     ]
     .into_iter()
     .find(|path| Path::new(path).is_file())
-    .ok_or_else(|| "Установите Docker CLI через Homebrew или Docker Desktop.".into())
+    .ok_or_else(|| {
+        crate::message(
+            "Установите Docker CLI через Homebrew или Docker Desktop.",
+            "Install the Docker CLI using Homebrew or Docker Desktop.",
+        )
+        .into()
+    })
 }
 
 fn drain(mut stream: impl Read) -> io::Result<Vec<u8>> {
@@ -61,7 +67,15 @@ impl Docker<'_> {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .map_err(|e| format!("Не удалось запустить Docker CLI — {e}"))?;
+            .map_err(|e| {
+                format!(
+                    "{} — {e}",
+                    crate::message(
+                        "Не удалось запустить Docker CLI",
+                        "Couldn’t launch the Docker CLI"
+                    )
+                )
+            })?;
         let out = child.stdout.take().unwrap();
         let err = child.stderr.take().unwrap();
         let stdout = thread::spawn(move || drain(out));
@@ -75,7 +89,11 @@ impl Docker<'_> {
                     let _ = child.kill();
                     let _ = child.wait();
                     return Err(result.err().map(|e| e.to_string()).unwrap_or_else(|| {
-                        "Docker не ответил вовремя. Обновите список перед повтором операции.".into()
+                        crate::message(
+                            "Docker не ответил вовремя. Обновите список перед повтором операции.",
+                            "Docker timed out. Refresh the list before trying again.",
+                        )
+                        .into()
                     }));
                 }
             }
@@ -83,10 +101,19 @@ impl Docker<'_> {
         let read = |handle: thread::JoinHandle<io::Result<Vec<u8>>>| -> Result<String> {
             let data = handle
                 .join()
-                .map_err(|_| "Ошибка чтения Docker CLI")?
+                .map_err(|_| {
+                    crate::message(
+                        "Ошибка чтения Docker CLI",
+                        "Couldn’t read Docker CLI output",
+                    )
+                })?
                 .map_err(|e| e.to_string())?;
             if data.len() > LIMIT && timeout != DOWNLOAD {
-                return Err("Слишком большой ответ Docker. Ограничение на поток — 8 МБ.".into());
+                return Err(crate::message(
+                    "Слишком большой ответ Docker. Ограничение на поток — 8 МБ.",
+                    "Docker response too large. Each stream is limited to 8 MB.",
+                )
+                .into());
             }
             Ok(String::from_utf8_lossy(&data).into_owned())
         };

@@ -36,44 +36,44 @@ struct DockerEditor: View {
                 status(file)
             } else {
                 ContentUnavailableView {
-                    Label("Файлы Docker", systemImage: "doc.text")
+                    Label(L("Файлы Docker"), systemImage: "doc.text")
                 } actions: {
                     HStack {
-                        Button("Открыть с Mac…", action: files.open)
+                        Button(L("Открыть с Mac…"), action: files.open)
                             .buttonStyle(.borderedProminent)
-                        Menu("Создать") { NewFileMenu(files: files) }.fixedSize()
+                        Menu(L("Создать")) { NewFileMenu(files: files) }.fixedSize()
                     }
                 }
             }
         }
-        .alert("Сохранить изменения в «\(closing?.name ?? "")»?", isPresented: Binding(
+        .alert(L("Сохранить изменения в «%@»?", closing?.name ?? ""), isPresented: Binding(
             get: { closing != nil }, set: { if !$0 { closing = nil } }
         ), presenting: closing) { file in
-            Button("Сохранить") {
+            Button(L("Сохранить")) {
                 files.save(file)
                 if !file.isDirty { files.close(file) }
             }
-            Button("Не сохранять", role: .destructive) {
+            Button(L("Не сохранять"), role: .destructive) {
                 files.close(file, discardingChanges: true)
             }
-            Button("Отмена", role: .cancel) {}
+            Button(L("Отмена"), role: .cancel) {}
         }
-        .alert("Вернуть исходный пример?", isPresented: $resetting) {
-            Button("Вернуть") {
+        .alert(L("Вернуть исходный пример?"), isPresented: $resetting) {
+            Button(L("Вернуть")) {
                 if let file = files.active {
                     files.comparing = false
                     file.editor.restore(file.original)
                 }
             }
-            Button("Отмена", role: .cancel) {}
-        } message: { Text("Чтобы записать исходную версию на диск, сохраните файл.") }
-        .alert("Файлы Docker", isPresented: Binding(get: { files.error != nil }, set: { if !$0 { files.error = nil } })) {
-            Button("ОК") { files.error = nil }
+            Button(L("Отмена"), role: .cancel) {}
+        } message: { Text(L("Чтобы записать исходную версию на диск, сохраните файл.")) }
+        .alert(L("Файлы Docker"), isPresented: Binding(get: { files.error != nil }, set: { if !$0 { files.error = nil } })) {
+            Button(L("ОК")) { files.error = nil }
         } message: { Text(files.error ?? "") }
     }
 
     private var dirtyMark: some View {
-        Circle().fill(.secondary).frame(width: 7, height: 7).accessibilityLabel("Есть изменения")
+        Circle().fill(.secondary).frame(width: 7, height: 7).accessibilityLabel(L("Есть изменения"))
     }
 
     private var tabStrip: some View {
@@ -89,7 +89,7 @@ struct DockerEditor: View {
                                 Image(systemName: "xmark").font(.system(size: 9, weight: .medium))
                                     .frame(width: 16, height: 20).contentShape(Rectangle())
                             }
-                            .help("Закрыть вкладку")
+                            .help(L("Закрыть вкладку"))
                             Button {
                                 files.select(file)
                             } label: {
@@ -98,7 +98,7 @@ struct DockerEditor: View {
                                         .foregroundStyle(file.format == .docker ? Color.orange : .accentColor)
                                     Text(file.name).lineLimit(1).truncationMode(.middle)
                                     if file.project != nil || files.tabs.filter({ $0.name == file.name }).count > 1 {
-                                        Text(file.project == nil ? file.folder : "\(file.folder) · Демо")
+                                        Text(file.project == nil ? file.folder : L("%@ · Демо", String(describing: file.folder)))
                                             .foregroundStyle(.secondary).lineLimit(1)
                                     }
                                     if file.isDirty { dirtyMark }
@@ -135,7 +135,7 @@ struct DockerEditor: View {
             Text(file.name).lineLimit(1).truncationMode(.middle)
             if file.format == .compose || file.format == .docker {
                 Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
-                Menu(file.format == .compose ? "Сервисы" : "Инструкции") {
+                Menu(file.format == .compose ? L("Сервисы") : L("Инструкции")) {
                     ForEach(symbols(file), id: \.offset) { entry in
                         Button(entry.title) { file.editor.jump(to: entry.offset) }
                     }
@@ -144,7 +144,7 @@ struct DockerEditor: View {
                 .disabled(files.comparing)
             }
             Spacer()
-            if file.isDirty { Text("Изменено").foregroundStyle(.secondary) }
+            if file.isDirty { Text(L("Изменено")).foregroundStyle(.secondary) }
         }
         .font(.callout).lineLimit(1).padding(.horizontal, 12).frame(height: 29)
     }
@@ -170,10 +170,10 @@ struct DockerEditor: View {
 
     private func status(_ file: DockerFile) -> some View {
         HStack(spacing: 14) {
-            Text(file.project == nil ? (file.url == nil ? "Новый файл" : "На Mac") : "Демо")
+            Text(file.project == nil ? (file.url == nil ? L("Новый файл") : L("На Mac")) : L("Демо"))
             Spacer()
             Text("UTF-8")
-            Text("Строка \(file.line)   Столбец \(file.column)").monospacedDigit()
+            Text(L("Строка %@   Столбец %@", String(describing: file.line), String(describing: file.column))).monospacedDigit()
         }
         .font(.caption).foregroundStyle(.secondary)
         .padding(.horizontal, 13).frame(height: 26).background(.bar)
@@ -182,7 +182,7 @@ struct DockerEditor: View {
     private func quickHelp(_ file: DockerFile) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Label("Быстрая справка", systemImage: "questionmark.circle").font(.headline)
+                Label(L("Быстрая справка"), systemImage: "questionmark.circle").font(.headline)
                 Text(file.format.purpose).foregroundStyle(.secondary)
                 if let (title, message) = file.format.hint(for: file.currentLine) {
                     Divider()
@@ -208,39 +208,39 @@ struct DockerTools: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
-            Button("Открыть…", systemImage: "folder", action: files.open).help("Открыть с Mac (⌘O)")
-            Button("Сохранить", systemImage: "square.and.arrow.down") {
+            Button(L("Открыть…"), systemImage: "folder", action: files.open).help(L("Открыть с Mac (⌘O)"))
+            Button(L("Сохранить"), systemImage: "square.and.arrow.down") {
                 if let file = files.active { files.save(file) }
             }
             .disabled(files.active?.isDirty != true)
-            .help("Сохранить (⌘S)")
-            Button("Изменения", systemImage: files.comparing ? "chevron.left.forwardslash.chevron.right" : "arrow.left.arrow.right.square") {
+            .help(L("Сохранить (⌘S)"))
+            Button(L("Изменения"), systemImage: files.comparing ? "chevron.left.forwardslash.chevron.right" : "arrow.left.arrow.right.square") {
                 files.comparing.toggle()
             }
             .disabled(files.active == nil)
-            .help(files.comparing ? "Вернуться в редактор" : "Сравнить с сохранённой версией")
-            .accessibilityLabel(files.comparing ? "Вернуться в редактор" : "Изменения")
-            Menu("Действия", systemImage: "ellipsis.circle") {
+            .help(files.comparing ? L("Вернуться в редактор") : L("Сравнить с сохранённой версией"))
+            .accessibilityLabel(files.comparing ? L("Вернуться в редактор") : L("Изменения"))
+            Menu(L("Действия"), systemImage: "ellipsis.circle") {
                 if let file = files.active {
-                    Button("Сохранить как…", systemImage: "doc.on.doc") { files.save(file, asCopy: true) }
-                    Button("Найти и заменить…", systemImage: "magnifyingglass") { file.editor.find(replace: true) }
+                    Button(L("Сохранить как…"), systemImage: "doc.on.doc") { files.save(file, asCopy: true) }
+                    Button(L("Найти и заменить…"), systemImage: "magnifyingglass") { file.editor.find(replace: true) }
                         .disabled(files.comparing)
-                    Button("Закомментировать строки", systemImage: "text.bubble") { file.editor.toggleComment() }
+                    Button(L("Закомментировать строки"), systemImage: "text.bubble") { file.editor.toggleComment() }
                         .disabled(files.comparing)
                     if file.project != nil {
                         Divider()
-                        Button("Вернуть исходный пример…", systemImage: "arrow.uturn.backward") { resetting = true }
+                        Button(L("Вернуть исходный пример…"), systemImage: "arrow.uturn.backward") { resetting = true }
                             .disabled(file.text == file.original)
                     }
                 }
             }
             .disabled(files.active == nil)
-            Button("Быстрая справка", systemImage: "sidebar.right") {
+            Button(L("Быстрая справка"), systemImage: "sidebar.right") {
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) { showHelp.toggle() }
             }
             .disabled(files.active == nil)
             .keyboardShortcut("i", modifiers: [.command, .option])
-            .help("Быстрая справка по текущей строке")
+            .help(L("Быстрая справка по текущей строке"))
         }
     }
 }
@@ -250,7 +250,7 @@ private struct NewFileMenu: View {
 
     var body: some View {
         ForEach(DockerFormat.allCases.filter { $0 != .text }) { format in
-            Button(format.rawValue, systemImage: format.symbol) { files.create(format) }
+            Button(L(format.rawValue), systemImage: format.symbol) { files.create(format) }
         }
     }
 }
@@ -263,7 +263,7 @@ struct DockerNavigator: View {
     var body: some View {
         VStack(spacing: 0) {
             Button(action: back) {
-                Label("К обзору", systemImage: "chevron.backward")
+                Label(L("К обзору"), systemImage: "chevron.backward")
                     .font(.callout.weight(.medium))
                     .padding(.horizontal, 12)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -272,13 +272,13 @@ struct DockerNavigator: View {
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 10)
-            .help("Вернуться в предыдущий раздел (⌘[)")
+            .help(L("Вернуться в предыдущий раздел (⌘[)"))
             List(selection: Binding(get: { files.active?.id }, set: { id in
                 if let file = files.files.first(where: { $0.id == id }) { files.select(file) }
             })) {
-                ForEach(["checkout", "monitoring", "На Mac"], id: \.self) { folder in
+                ForEach(["checkout", "monitoring", L("На Mac")], id: \.self) { folder in
                     let members = files.files.filter { file in
-                        (file.project ?? "На Mac") == folder &&
+                        (file.project ?? L("На Mac")) == folder &&
                         (files.filter.isEmpty || file.name.localizedStandardContains(files.filter))
                     }
                     if !members.isEmpty {
@@ -302,10 +302,10 @@ struct DockerNavigator: View {
                                 .help(file.project == nil ? file.url?.path ?? file.name : file.name)
                             }
                         } header: {
-                            if folder == "На Mac" {
+                            if folder == L("На Mac") {
                                 Label(folder, systemImage: "desktopcomputer")
                             } else {
-                                Label("\(folder) · Демо", systemImage: "folder.fill")
+                                Label(L("%@ · Демо", String(describing: folder)), systemImage: "folder.fill")
                             }
                         }
                     }
@@ -314,11 +314,11 @@ struct DockerNavigator: View {
             .listStyle(.sidebar)
             .overlay {
                 if !files.filter.isEmpty && !files.files.contains(where: { $0.name.localizedStandardContains(files.filter) }) {
-                    Text("Нет совпадений").foregroundStyle(.secondary)
+                    Text(L("Нет совпадений")).foregroundStyle(.secondary)
                 }
             }
             .onChange(of: files.active?.id, initial: true) {
-                if let file = files.active { collapsed.remove(file.project ?? "На Mac") }
+                if let file = files.active { collapsed.remove(file.project ?? L("На Mac")) }
             }
             HStack(spacing: 8) {
                 Menu {
@@ -327,15 +327,15 @@ struct DockerNavigator: View {
                     Image(systemName: "plus")
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .help("Создать файл из примера")
-                TextField("Фильтр", text: $files.filter).textFieldStyle(.roundedBorder)
+                .help(L("Создать файл из примера"))
+                TextField(L("Фильтр"), text: $files.filter).textFieldStyle(.roundedBorder)
             }
             .padding(10)
         }
     }
 
     private var dirtyMark: some View {
-        Circle().fill(.secondary).frame(width: 7, height: 7).accessibilityLabel("Есть изменения")
+        Circle().fill(.secondary).frame(width: 7, height: 7).accessibilityLabel(L("Есть изменения"))
     }
 }
 
@@ -385,9 +385,9 @@ struct ChangePreview: View {
         let unchanged = before.utf8.elementsEqual(after.utf8)
         let rows = unchanged ? [] : changes
         if unchanged {
-            ContentUnavailableView("Изменений нет", systemImage: "checkmark.circle")
+            ContentUnavailableView(L("Изменений нет"), systemImage: "checkmark.circle")
         } else if rows.isEmpty {
-            ContentUnavailableView("Файл слишком велик для сравнения", systemImage: "doc.text")
+            ContentUnavailableView(L("Файл слишком велик для сравнения"), systemImage: "doc.text")
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {

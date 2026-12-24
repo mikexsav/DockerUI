@@ -30,11 +30,11 @@ enum DockerFormat: String, CaseIterable, Identifiable {
 
     var purpose: String {
         switch self {
-        case .compose: "Описывает сервисы проекта и их связи, порты и тома."
-        case .docker: "Задаёт шаги сборки образа и команду запуска контейнера."
-        case .environment: "Значения переменных для подстановки в Compose. Не публикуйте секреты в Git."
-        case .ignore: "Исключает файлы и папки из контекста сборки образа."
-        case .text: "Локальный текстовый файл в кодировке UTF-8."
+        case .compose: L("Описывает сервисы проекта и их связи, порты и тома.")
+        case .docker: L("Задаёт шаги сборки образа и команду запуска контейнера.")
+        case .environment: L("Значения переменных для подстановки в Compose. Не публикуйте секреты в Git.")
+        case .ignore: L("Исключает файлы и папки из контекста сборки образа.")
+        case .text: L("Локальный текстовый файл в кодировке UTF-8.")
         }
     }
 
@@ -50,27 +50,27 @@ enum DockerFormat: String, CaseIterable, Identifiable {
     }
 
     static let dockerHelp = [
-        "FROM": "Базовый образ для этого этапа сборки.",
-        "WORKDIR": "Рабочая папка для следующих команд и запуска приложения.",
-        "COPY": "Копирует файлы в образ из контекста сборки или другого этапа.",
-        "RUN": "Выполняет команду во время сборки образа.",
-        "EXPOSE": "Документирует порт приложения. Для доступа с Mac укажите проброс в ports.",
-        "CMD": "Команда или аргументы по умолчанию при запуске контейнера.",
-        "USER": "Пользователь, от имени которого выполняются следующие команды.",
-        "ENV": "Переменная окружения, которая сохраняется в образе.",
-        "ENTRYPOINT": "Программа, запускаемая при старте контейнера.",
-        "ARG": "Переменная, передаваемая во время сборки."
+        "FROM": L("Базовый образ для этого этапа сборки."),
+        "WORKDIR": L("Рабочая папка для следующих команд и запуска приложения."),
+        "COPY": L("Копирует файлы в образ из контекста сборки или другого этапа."),
+        "RUN": L("Выполняет команду во время сборки образа."),
+        "EXPOSE": L("Документирует порт приложения. Для доступа с Mac укажите проброс в ports."),
+        "CMD": L("Команда или аргументы по умолчанию при запуске контейнера."),
+        "USER": L("Пользователь, от имени которого выполняются следующие команды."),
+        "ENV": L("Переменная окружения, которая сохраняется в образе."),
+        "ENTRYPOINT": L("Программа, запускаемая при старте контейнера."),
+        "ARG": L("Переменная, передаваемая во время сборки.")
     ]
     static let yamlHelp = [
-        "services": "Каждый вложенный ключ описывает отдельный сервис проекта.",
-        "image": "Образ сервиса. После двоеточия обычно указывают его тег.",
-        "build": "Путь к контексту сборки или параметры сборки образа.",
-        "ports": "В короткой записи слева указан порт хоста, справа — порт контейнера.",
-        "restart": "Когда Docker должен повторно запускать завершившийся контейнер.",
-        "environment": "Переменные, которые получает процесс внутри контейнера.",
-        "env_file": "Файл с переменными окружения, передаваемыми в контейнер.",
-        "volumes": "Монтирование данных в контейнер или описание именованных томов проекта.",
-        "depends_on": "Задаёт зависимости и порядок запуска сервисов."
+        "services": L("Каждый вложенный ключ описывает отдельный сервис проекта."),
+        "image": L("Образ сервиса. После двоеточия обычно указывают его тег."),
+        "build": L("Путь к контексту сборки или параметры сборки образа."),
+        "ports": L("В короткой записи слева указан порт хоста, справа — порт контейнера."),
+        "restart": L("Когда Docker должен повторно запускать завершившийся контейнер."),
+        "environment": L("Переменные, которые получает процесс внутри контейнера."),
+        "env_file": L("Файл с переменными окружения, передаваемыми в контейнер."),
+        "volumes": L("Монтирование данных в контейнер или описание именованных томов проекта."),
+        "depends_on": L("Задаёт зависимости и порядок запуска сервисов.")
     ]
 }
 
@@ -78,9 +78,9 @@ enum EditorError: LocalizedError {
     case unsupported, conflict, alreadyOpen
     var errorDescription: String? {
         switch self {
-        case .unsupported: "Выберите текстовый файл UTF-8 размером до 1 МБ."
-        case .conflict: "Файл на диске изменён. Сохраните правки под другим именем, чтобы сохранить обе версии."
-        case .alreadyOpen: "Этот файл уже открыт в другой вкладке. Выберите другое имя."
+        case .unsupported: L("Выберите текстовый файл UTF-8 размером до 1 МБ.")
+        case .conflict: L("Файл на диске изменён. Сохраните правки под другим именем, чтобы сохранить обе версии.")
+        case .alreadyOpen: L("Этот файл уже открыт в другой вкладке. Выберите другое имя.")
         }
     }
 }
@@ -105,7 +105,7 @@ final class DockerFile: Identifiable {
 
     var isDirty: Bool { text.utf8.elementsEqual(saved.utf8) == false || (project == nil && url == nil) }
     var format: DockerFormat { .detect(name) }
-    var folder: String { project ?? url?.deletingLastPathComponent().lastPathComponent ?? "Новый файл" }
+    var folder: String { project ?? url?.deletingLastPathComponent().lastPathComponent ?? L("Новый файл") }
 
     init(name: String, project: String? = nil, template: String, url: URL? = nil) {
         self.name = name
@@ -252,7 +252,7 @@ final class DockerFiles {
         case .ignore: ".git\n.env*\n.DS_Store\n"
         case .text: ""
         }
-        let file = DockerFile(name: format.rawValue, template: template)
+        let file = DockerFile(name: L(format.rawValue), template: template)
         files.append(file)
         filter = ""
         select(file)
@@ -263,7 +263,7 @@ final class DockerFiles {
         panel.allowsMultipleSelection = true
         panel.showsHiddenFiles = true
         panel.canChooseDirectories = false
-        panel.title = "Открыть файлы Docker"
+        panel.title = L("Открыть файлы Docker")
         guard panel.runModal() == .OK else { return }
         var failures: [String] = []
         for url in panel.urls {
@@ -302,7 +302,7 @@ final class DockerFiles {
             let panel = NSSavePanel()
             panel.nameFieldStringValue = file.name
             panel.showsHiddenFiles = true
-            panel.title = "Сохранить как"
+            panel.title = L("Сохранить как")
             guard panel.runModal() == .OK else { return }
             target = panel.url?.resolvingSymlinksInPath()
         }

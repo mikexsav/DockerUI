@@ -8,12 +8,12 @@ enum ContainerState: Equatable {
 
     var title: String {
         switch self {
-        case .running: "Работает"
-        case .paused: "На паузе"
-        case .restarting: "Перезапуск"
-        case .stopped: "Остановлен"
-        case .exited(0): "Завершён"
-        case .exited(let code): "Код \(code)"
+        case .running: L("Работает")
+        case .paused: L("На паузе")
+        case .restarting: L("Перезапуск")
+        case .stopped: L("Остановлен")
+        case .exited(0): L("Завершён")
+        case .exited(let code): L("Код %@", String(describing: code))
         }
     }
 
@@ -32,8 +32,8 @@ struct DockerContainer: Identifiable {
     var project: String? = nil
     var state: ContainerState = .running
     var ports = "—"
-    var policy = "Нет"
-    var lastStart = "Сегодня в 11:06:44"
+    var policy = L("Нет")
+    var lastStart = L("Сегодня в 11:06:44")
     var logs: [LogEntry] = []
     var engineID: String?
     var composePath: String?
@@ -86,10 +86,10 @@ enum ComposeProject: String, CaseIterable, Identifiable {
     var services: [(name: String, change: String)] {
         switch self {
         case .checkout:
-            [("api", "Новый образ"), ("worker", "Политика перезапуска"),
-             ("db", "Без изменений"), ("web", "Без изменений")]
+            [("api", L("Новый образ")), ("worker", L("Политика перезапуска")),
+             ("db", L("Без изменений")), ("web", L("Без изменений"))]
         case .monitoring:
-            [("grafana", "Новый образ"), ("prometheus", "Без изменений")]
+            [("grafana", L("Новый образ")), ("prometheus", L("Без изменений"))]
         }
     }
 
@@ -123,11 +123,11 @@ enum WorkspaceSection: Hashable {
 
     var title: String {
         switch self {
-        case .containers: "Контейнеры"
-        case .images: "Образы"
-        case .volumes: "Тома"
-        case .networks: "Сети"
-        case .files: "Файлы Docker"
+        case .containers: L("Контейнеры")
+        case .images: L("Образы")
+        case .volumes: L("Тома")
+        case .networks: L("Сети")
+        case .files: L("Файлы Docker")
         case .compose(let project): project
         }
     }
@@ -208,7 +208,7 @@ final class WorkspaceModel {
             guard token == revision else { return }
             guard !names.isEmpty else {
                 throw NSError(domain: "DockerUI", code: 1,
-                              userInfo: [NSLocalizedDescriptionKey: "Создайте локальный контекст Docker с Unix-сокетом."])
+                              userInfo: [NSLocalizedDescriptionKey: L("Создайте локальный контекст Docker с Unix-сокетом.")])
             }
             let locals = names.map { name in
                 hosts.first { $0.context == name } ?? Self.localHost(name)
@@ -219,7 +219,7 @@ final class WorkspaceModel {
                 // Keep the selected target explicit if Docker removes a context.
                 hosts = [host] + locals + hosts.filter { $0.context == nil }
                 hosts[0].connected = false
-                issue = "Контекст больше недоступен. Выберите другой контекст в боковом меню."
+                issue = L("Контекст больше недоступен. Выберите другой контекст в боковом меню.")
                 refreshing = false
                 return
             }
@@ -302,7 +302,7 @@ final class WorkspaceModel {
     }
 
     func run(_ container: DockerContainer, port: String?, network: String, restart: String) {
-        operate("Запуск " + container.name) { context in
+        operate(L("Запуск ") + container.name) { context in
             self.pendingSelection = try await self.engine.run(
                 name: container.name, image: container.image, port: port,
                 network: network, restart: restart, context: context
@@ -314,14 +314,14 @@ final class WorkspaceModel {
         if !isDemo { return localVolumes }
         guard host.name == "staging-01" else { return [] }
         return [
-            DockerResource(name: "checkout_pgdata", tag: "local", size: "320 МБ", detail: "checkout-db"),
-            DockerResource(name: "monitoring_grafana", tag: "local", size: "42 МБ", detail: "grafana")
+            DockerResource(name: "checkout_pgdata", tag: "local", size: L("320 МБ"), detail: "checkout-db"),
+            DockerResource(name: "monitoring_grafana", tag: "local", size: L("42 МБ"), detail: "grafana")
         ]
     }
 
     var networks: [DockerResource] {
         if !isDemo { return localNetworks }
-        var items = [DockerResource(name: "bridge", tag: "bridge", size: "172.17.0.0/16", detail: "По умолчанию")]
+        var items = [DockerResource(name: "bridge", tag: "bridge", size: "172.17.0.0/16", detail: L("По умолчанию"))]
         for project in projects {
             items.append(DockerResource(name: "\(project)_default", tag: "bridge",
                                         size: project == "checkout" ? "172.18.0.0/16" : "172.19.0.0/16",
@@ -345,7 +345,7 @@ final class WorkspaceModel {
         }
         if !hosts[index].connected {
             hosts[index].connected = true
-            record("Демо-подключение к \(hosts[index].name)")
+            record(L("Демо-подключение к %@", String(describing: hosts[index].name)))
         }
     }
 
@@ -362,19 +362,19 @@ final class WorkspaceModel {
         container.image = "\(repository):\(tag)"
         hosts[hostIndex].containers.append(container)
         pullImage(container.image)
-        record("Запуск \(container.name)")
+        record(L("Запуск %@", String(describing: container.name)))
         return container.id
     }
 
     func pullImage(_ reference: String) {
         if !isDemo {
-            operate("Загрузка " + reference) { context in try await self.engine.pull(reference, context: context) }
+            operate(L("Загрузка ") + reference) { context in try await self.engine.pull(reference, context: context) }
             return
         }
         let (name, tag) = Self.imageParts(reference)
         guard !host.images.contains(where: { $0.name == name && $0.tag == tag }) else { return }
-        hosts[hostIndex].images.append(DockerResource(name: name, tag: tag, size: "—", detail: "Не используется"))
-        record("Загрузка \(name):\(tag)")
+        hosts[hostIndex].images.append(DockerResource(name: name, tag: tag, size: "—", detail: L("Не используется")))
+        record(L("Загрузка %@:%@", String(describing: name), String(describing: tag)))
     }
 
     func perform(_ action: ContainerAction, id: DockerContainer.ID) {
@@ -383,7 +383,7 @@ final class WorkspaceModel {
         let name = hosts[server].containers[index].name
         if !isDemo {
             guard let engineID = hosts[server].containers[index].engineID else { return }
-            operate(action.rawValue + " · " + name) { context in
+            operate(L(action.rawValue) + " · " + name) { context in
                 try await self.engine.perform(action, context: context, id: engineID)
             }
             return
@@ -399,7 +399,7 @@ final class WorkspaceModel {
             hosts[server].containers[index].lastStart = Date.now.formatted(date: .omitted, time: .standard)
             hosts[server].containers[index].logs.append(.info(action == .start ? "Container started" : "Container restarted"))
         }
-        record("\(action.rawValue) \(name)")
+        record("\(L(action.rawValue)) \(name)")
     }
 
     func apply(_ project: ComposeProject) {
@@ -415,22 +415,22 @@ final class WorkspaceModel {
         if project == .checkout,
            let worker = hosts[server].containers.firstIndex(where: { $0.name == "checkout-worker" }) {
             hosts[server].containers[worker].state = .exited(1)
-            hosts[server].containers[worker].policy = "При ошибке, до 3 попыток"
+            hosts[server].containers[worker].policy = L("При ошибке, до 3 попыток")
             hosts[server].containers[worker].logs.append(LogEntry(
                 time: Date.now.formatted(date: .omitted, time: .standard),
                 level: .error, message: "Missing required environment variable: QUEUE_URL"
             ))
-            record("Применение checkout · API пересоздан, воркер завершился",
+            record(L("Применение checkout · API пересоздан, воркер завершился"),
                    failure: "Missing required environment variable: QUEUE_URL")
         } else {
-            record("Применение \(project.rawValue)")
+            record(L("Применение %@", String(describing: project.rawValue)))
         }
         hosts[server].appliedProjects.insert(project)
     }
 
     func imageUsage(_ image: DockerResource) -> String {
         let count = host.containers.filter { $0.image == "\(image.name):\(image.tag)" }.count
-        return count == 0 ? "Не используется" : "Контейнеров: \(count)"
+        return count == 0 ? L("Не используется") : L("Контейнеров: %@", String(describing: count))
     }
 
     private static func imageParts(_ reference: String) -> (String, String) {
@@ -465,23 +465,23 @@ final class WorkspaceModel {
             DockerContainer(name: "checkout-web", image: "nginx:1.27-alpine", project: "checkout", ports: "443 → 443"),
             DockerContainer(name: "checkout-db", image: "postgres:16-alpine", project: "checkout", ports: "5432/tcp"),
             DockerContainer(name: "checkout-worker", image: "ghcr.io/acme/worker:1.8", project: "checkout",
-                            state: .exited(1), policy: "При ошибке, до 3 попыток", logs: logs),
+                            state: .exited(1), policy: L("При ошибке, до 3 попыток"), logs: logs),
             DockerContainer(name: "grafana", image: "grafana/grafana:11.5", project: "monitoring", ports: "3000 → 3000"),
             DockerContainer(name: "prometheus", image: "prom/prometheus:v3.2", project: "monitoring", ports: "9090/tcp"),
             DockerContainer(name: "redis-cache", image: "redis:7.4-alpine", ports: "6379/tcp"),
             DockerContainer(name: "backup-nightly", image: "alpine:3.20", state: .exited(0))
         ]
         let images = [
-            ("ghcr.io/acme/api", "1.8", "164 МБ"), ("ghcr.io/acme/worker", "1.8", "141 МБ"),
-            ("nginx", "1.27-alpine", "48 МБ"), ("postgres", "16-alpine", "273 МБ"),
-            ("grafana/grafana", "11.5", "412 МБ"), ("prom/prometheus", "v3.2", "295 МБ"),
-            ("redis", "7.4-alpine", "49 МБ"), ("alpine", "3.20", "8 МБ")
+            ("ghcr.io/acme/api", "1.8", L("164 МБ")), ("ghcr.io/acme/worker", "1.8", L("141 МБ")),
+            ("nginx", "1.27-alpine", L("48 МБ")), ("postgres", "16-alpine", L("273 МБ")),
+            ("grafana/grafana", "11.5", L("412 МБ")), ("prom/prometheus", "v3.2", L("295 МБ")),
+            ("redis", "7.4-alpine", L("49 МБ")), ("alpine", "3.20", L("8 МБ"))
         ].map { DockerResource(name: $0.0, tag: $0.1, size: $0.2, detail: "linux/amd64") }
         return DockerHost(name: "staging-01", address: "staging.example.net", user: "deploy", connected: true,
                         containers: containers, images: images, operations: [
-            OperationRecord(time: "11:06", title: "Запуск checkout-worker", failure: "Переменная QUEUE_URL отсутствует"),
-            OperationRecord(time: "10:58", title: "Загрузка nginx:1.27-alpine"),
-            OperationRecord(time: "10:42", title: "Перезапуск checkout-api")
+            OperationRecord(time: "11:06", title: L("Запуск checkout-worker"), failure: L("Переменная QUEUE_URL отсутствует")),
+            OperationRecord(time: "10:58", title: L("Загрузка nginx:1.27-alpine")),
+            OperationRecord(time: "10:42", title: L("Перезапуск checkout-api"))
         ])
     }()
 }

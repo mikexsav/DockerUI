@@ -8,6 +8,14 @@ use std::process::ExitCode;
 
 type Result<T> = std::result::Result<T, String>;
 
+fn message(ru: &'static str, en: &'static str) -> &'static str {
+    if env::var("DOCKERUI_LANGUAGE").as_deref() == Ok("ru") {
+        ru
+    } else {
+        en
+    }
+}
+
 fn contexts(raw: &str) -> Result<Vec<(String, String)>> {
     let mut known = Vec::new();
     for line in raw.lines().filter(|s| !s.trim().is_empty()) {
@@ -67,7 +75,11 @@ fn operation<'a>(op: &'a str, args: &'a [&'a str]) -> Result<(Vec<&'a str>, u64)
                 || !matches!(*network, "bridge" | "none" | "host")
                 || !matches!(*restart, "no" | "on-failure" | "always" | "unless-stopped")
             {
-                return Err("Проверьте имя, образ, сеть и политику перезапуска.".into());
+                return Err(crate::message(
+                    "Проверьте имя, образ, сеть и политику перезапуска.",
+                    "Check the name, image, network and restart policy.",
+                )
+                .into());
             }
             let mut cmd = vec![
                 "run",
@@ -84,16 +96,33 @@ fn operation<'a>(op: &'a str, args: &'a [&'a str]) -> Result<(Vec<&'a str>, u64)
                 [binding] if *network == "bridge" && port_binding(binding) => {
                     cmd.extend(["--publish", *binding])
                 }
-                _ => return Err("Проверьте порты контейнера.".into()),
+                _ => {
+                    return Err(crate::message(
+                        "Проверьте порты контейнера.",
+                        "Check the container ports.",
+                    )
+                    .into());
+                }
             }
             cmd.push(image);
             Ok((cmd, DOWNLOAD))
         }
-        _ => Err("Некорректная команда DockerUI.".into()),
+        _ => Err(crate::message(
+            "Некорректная команда DockerUI.",
+            "Invalid DockerUI command.",
+        )
+        .into()),
     }
 }
 
 fn run(args: &[String]) -> Result<String> {
+    if args.len() < 2 && args != ["contexts"] {
+        return Err(crate::message(
+            "Укажите команду и контекст.",
+            "Provide a command and context.",
+        )
+        .into());
+    }
     let binary = cli::executable()?;
     let names = Docker {
         binary,
@@ -105,13 +134,14 @@ fn run(args: &[String]) -> Result<String> {
     if argv == ["contexts"] {
         return Ok(json!(local.iter().map(|(name, _)| name).collect::<Vec<_>>()).to_string());
     }
-    let [op, context, rest @ ..] = argv.as_slice() else {
-        return Err("Укажите команду и контекст.".into());
-    };
+    let (op, context, rest) = (&argv[0], &argv[1], &argv[2..]);
     let endpoint = local
         .iter()
         .find(|(name, _)| name == context)
-        .ok_or("Выберите локальный контекст Docker с Unix-сокетом.")?;
+        .ok_or(crate::message(
+            "Выберите локальный контекст Docker с Unix-сокетом.",
+            "Select a local Docker context with a Unix socket.",
+        ))?;
     let docker = Docker {
         binary,
         endpoint: Some(&endpoint.1),
@@ -127,7 +157,13 @@ fn run(args: &[String]) -> Result<String> {
             .rev()
             .find(|line| container_id(line.trim()))
             .map(|id| id.trim().to_owned())
-            .ok_or("Обновите список для проверки запуска контейнера.".into()),
+            .ok_or(
+                crate::message(
+                    "Обновите список для проверки запуска контейнера.",
+                    "Refresh the list to check whether the container started.",
+                )
+                .into(),
+            ),
         "logs" => Ok(output),
         _ => Ok(String::new()),
     }

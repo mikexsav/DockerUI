@@ -5,9 +5,9 @@
     "Release",
   ],
   "localizations": {
-    "development": "ru",
+    "development": "en",
     "supported": [
-      "Base",
+      "Base", "en", "ru",
     ],
   },
   "files": [
@@ -56,7 +56,7 @@
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_IDENTITY": "-",
         "CODE_SIGN_STYLE": "Manual",
-        "CURRENT_PROJECT_VERSION": "2",
+        "CURRENT_PROJECT_VERSION": "3",
         "ENABLE_APP_SANDBOX": "NO",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "ENABLE_PREVIEWS": "YES",
@@ -65,7 +65,7 @@
         "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.developer-tools",
         "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": "@executable_path/../Frameworks",
         "MACOSX_DEPLOYMENT_TARGET": "26.0",
-        "MARKETING_VERSION": "1.0.1",
+        "MARKETING_VERSION": "1.1.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "io.github.mikexsav.DockerUI",
         "PRODUCT_NAME": "DockerUI",
         "SDKROOT": "macosx",

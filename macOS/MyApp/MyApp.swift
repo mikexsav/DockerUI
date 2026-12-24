@@ -37,21 +37,21 @@ struct WorkspaceMenu: Commands {
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
-            Button("Файлы Docker") { workspace?.edit() }
+            Button(L("Файлы Docker")) { workspace?.edit() }
                 .disabled(workspace == nil)
                 .keyboardShortcut("e", modifiers: [.command, .shift])
-            Button("Открыть файл…") {
+            Button(L("Открыть файл…")) {
                 workspace?.edit()
                 DispatchQueue.main.async { files.open() }
             }
             .disabled(workspace == nil)
             .keyboardShortcut("o")
-            Button("Сохранить") {
+            Button(L("Сохранить")) {
                 if let file = editor?.active { files.save(file) }
             }
             .keyboardShortcut("s")
             .disabled(editor?.active?.isDirty != true)
-            Button("Сохранить как…") {
+            Button(L("Сохранить как…")) {
                 if let file = editor?.active { files.save(file, asCopy: true) }
             }
             .keyboardShortcut("s", modifiers: [.command, .shift])
@@ -65,16 +65,16 @@ struct WorkspaceMenu: Commands {
             }
         }
         CommandGroup(after: .textEditing) {
-            Button("Найти…") {
+            Button(L("Найти…")) {
                 if let file = editor?.active { file.editor.find(replace: false) }
                 else { workspace?.search() }
             }
                 .keyboardShortcut("f", modifiers: .command)
                 .disabled(workspace == nil && (editor?.active == nil || files.comparing))
-            Button("Найти и заменить…") { editor?.active?.editor.find(replace: true) }
+            Button(L("Найти и заменить…")) { editor?.active?.editor.find(replace: true) }
                 .keyboardShortcut("f", modifiers: [.command, .option])
                 .disabled(editor?.active == nil || files.comparing)
-            Button("Закомментировать строки") { editor?.active?.editor.toggleComment() }
+            Button(L("Закомментировать строки")) { editor?.active?.editor.toggleComment() }
                 .keyboardShortcut("/")
                 .disabled(editor?.active == nil || files.comparing)
         }
@@ -88,11 +88,11 @@ final class EditorLifecycle: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard files.hasUnsavedChanges else { return .terminateNow }
         let alert = NSAlert()
-        alert.messageText = "Сохранить изменения в файлах Docker?"
-        alert.informativeText = "Несохранённые правки будут потеряны при выходе из DockerUI."
-        alert.addButton(withTitle: "Сохранить все")
-        alert.addButton(withTitle: "Отмена").keyEquivalent = "\u{1b}"
-        alert.addButton(withTitle: "Не сохранять")
+        alert.messageText = L("Сохранить изменения в файлах Docker?")
+        alert.informativeText = L("Несохранённые правки будут потеряны при выходе из DockerUI.")
+        alert.addButton(withTitle: L("Сохранить все"))
+        alert.addButton(withTitle: L("Отмена")).keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: L("Не сохранять"))
         switch alert.runModal() {
         case .alertFirstButtonReturn:
             for file in files.files where file.isDirty {

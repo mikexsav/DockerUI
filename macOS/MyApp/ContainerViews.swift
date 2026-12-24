@@ -102,7 +102,7 @@ struct ContainerColumns<MenuContent: View>: View {
     @ViewBuilder let menu: (DockerContainer) -> MenuContent
     @State private var group: String?
 
-    private func project(_ item: DockerContainer) -> String { item.project ?? "Без проекта" }
+    private func project(_ item: DockerContainer) -> String { item.project ?? L("Без проекта") }
     private var projects: [String] { Set(items.map(project)).sorted() }
     private var visible: [DockerContainer] { items.filter { project($0) == group } }
 
